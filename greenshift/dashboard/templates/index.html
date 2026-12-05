@@ -12,53 +12,105 @@
     --green:#38d39f; --amber:#f5b945; --red:#f2615a; --accent:#5ea8ff;
   }
   *{box-sizing:border-box}
+  html,body{height:100%}
   body{margin:0;background:var(--bg);color:var(--text);
-       font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-  header{display:flex;align-items:center;gap:20px;flex-wrap:wrap;
-         padding:18px 24px;border-bottom:1px solid var(--line);background:var(--panel)}
-  h1{font-size:19px;margin:0;letter-spacing:-.2px}
+       font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+       display:flex;flex-direction:column;overflow:hidden}
+
+  /* ------------------------------------------------------------ header */
+  header{flex:0 0 auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+         padding:10px 18px;border-bottom:1px solid var(--line);background:var(--panel)}
+  h1{font-size:17px;margin:0;letter-spacing:-.2px;white-space:nowrap}
   h1 span{color:var(--green)}
-  .tag{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);
-       border:1px solid var(--line);border-radius:999px;padding:3px 10px}
-  .now{margin-left:auto;display:flex;align-items:baseline;gap:8px}
-  .now b{font-size:26px;font-variant-numeric:tabular-nums}
-  .wrap{padding:20px 24px;display:grid;gap:18px;
-        grid-template-columns:repeat(auto-fit,minmax(380px,1fr))}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
-  .card.wide{grid-column:1/-1}
-  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.07em;
-           color:var(--muted);margin:0 0 12px}
-  table{width:100%;border-collapse:collapse;font-size:13px}
-  th{text-align:left;color:var(--muted);font-weight:500;font-size:11px;
-     text-transform:uppercase;letter-spacing:.05em;padding:6px 8px;
-     border-bottom:1px solid var(--line)}
-  td{padding:8px;border-bottom:1px solid var(--panel-2);vertical-align:top}
+  .tag{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);
+       border:1px solid var(--line);border-radius:999px;padding:2px 9px;white-space:nowrap}
+  .now{margin-left:auto;display:flex;align-items:baseline;gap:7px}
+  .now b{font-size:24px;font-variant-numeric:tabular-nums;line-height:1}
+
+  /* ----------------------------------------------- single-viewport grid */
+  .wrap{flex:1 1 auto;min-height:0;padding:12px 14px;display:grid;gap:12px;
+        grid-template-columns:minmax(0,1.85fr) minmax(0,1fr);
+        grid-template-rows:minmax(0,1.3fr) minmax(0,1fr)}
+  .side{grid-column:2;grid-row:1/3;display:flex;flex-direction:column;gap:12px;min-height:0}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:11px;
+        padding:12px 14px;display:flex;flex-direction:column;min-height:0;min-width:0}
+  .card h2{font-size:11px;text-transform:uppercase;letter-spacing:.07em;
+           color:var(--muted);margin:0 0 9px;flex:0 0 auto}
+
+  /* The canvas MUST live in a box with its own height. Chart.js with
+     maintainAspectRatio:false sizes the canvas to its parent, so a parent
+     that is itself sized by its content grows without bound on every
+     resize pass -- which is exactly how the chart ran off the page. */
+  .chartbox{position:relative;flex:1 1 auto;min-height:0;overflow:hidden}
+  .chartbox canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
+
+  .scroll{overflow:auto;min-height:0;flex:1 1 auto}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th{text-align:left;color:var(--muted);font-weight:500;font-size:10.5px;
+     text-transform:uppercase;letter-spacing:.05em;padding:5px 7px;
+     border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel)}
+  td{padding:7px;border-bottom:1px solid var(--panel-2);vertical-align:top}
   tr:last-child td{border-bottom:none}
-  .pill{font-size:11px;padding:2px 8px;border-radius:999px;white-space:nowrap}
+  .pill{font-size:10.5px;padding:2px 8px;border-radius:999px;white-space:nowrap}
   .urgent{background:rgba(242,97,90,.16);color:var(--red)}
   .deadline{background:rgba(245,185,69,.16);color:var(--amber)}
   .flexible{background:rgba(56,211,159,.16);color:var(--green)}
-  .reason{color:var(--muted);font-size:12px}
-  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
-  .stat{background:var(--panel-2);border-radius:10px;padding:12px 14px}
-  .stat .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
-  .stat .v{font-size:22px;font-variant-numeric:tabular-nums;margin-top:4px}
-  .stat .s{font-size:11px;color:var(--muted)}
+  .reason{color:var(--muted);font-size:11.5px}
+
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:9px;flex:0 0 auto}
+  .stat{background:var(--panel-2);border-radius:9px;padding:9px 11px}
+  .stat .k{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .stat .v{font-size:19px;font-variant-numeric:tabular-nums;margin-top:2px;line-height:1.2}
+  .stat .s{font-size:10px;color:var(--muted)}
   .proof .v{color:var(--green)}
+
+  /* baseline-vs-actual comparison: the savings claim, as a picture */
+  .cmp{margin-top:10px;display:grid;gap:6px;flex:0 0 auto}
+  .cmp-row{display:grid;grid-template-columns:62px 1fr auto;align-items:center;gap:8px;
+           font-size:10.5px;color:var(--muted)}
+  .cmp-track{background:var(--panel-2);border-radius:999px;height:9px;overflow:hidden}
+  .cmp-track i{display:block;height:100%;border-radius:999px;width:0;transition:width .4s}
+  .cmp-track i.base{background:var(--red);opacity:.65}
+  .cmp-track i.act{background:var(--green)}
+  .cmp-row b{font-variant-numeric:tabular-nums;color:var(--text);font-size:11px}
+
   button{background:var(--accent);color:#04121f;border:0;border-radius:8px;
-         padding:9px 14px;font-weight:600;font-size:13px;cursor:pointer}
+         padding:7px 12px;font-weight:600;font-size:12px;cursor:pointer}
   button:hover{filter:brightness(1.08)}
+  button:disabled{opacity:.55;cursor:default}
   button.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
-  .bar{height:8px;background:var(--panel-2);border-radius:999px;overflow:hidden;margin:10px 0}
+  button.tiny{padding:3px 9px;font-size:11px}
+
+  .bar{height:7px;background:var(--panel-2);border-radius:999px;overflow:hidden;margin:8px 0}
   .bar i{display:block;height:100%;background:var(--green);transition:width .3s}
-  .log{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;
-       max-height:190px;overflow:auto;color:var(--muted)}
+  .log{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:var(--muted)}
   .log div{padding:2px 0;border-bottom:1px solid var(--panel-2)}
   .log b{color:var(--text);font-weight:600}
-  .note{font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.5}
-  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .note{font-size:10.5px;color:var(--muted);margin-top:7px;line-height:1.45;flex:0 0 auto}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex:0 0 auto}
   .g{color:var(--green)}.a{color:var(--amber)}.r{color:var(--red)}
-  .badge-img{vertical-align:middle;margin-left:4px}
+  .badge-img{vertical-align:middle}
+  .legend{display:flex;gap:10px;align-items:center;margin-left:auto;font-size:10px;
+          color:var(--muted);text-transform:none;letter-spacing:0}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;
+            vertical-align:-1px}
+  .hrow{display:flex;align-items:center;gap:8px;margin:0 0 9px}
+  .hrow h2{margin:0}
+
+  /* Below this a single screen stops helping, so stack and scroll instead.
+     body must give up its fixed height here, or the grid keeps squeezing the
+     cards to fit a viewport they no longer have to fit -- which collapsed the
+     chart card to less than the chart inside it. */
+  @media (max-width:1080px), (max-height:620px){
+    html,body{height:auto}
+    body{display:block;overflow:auto}
+    .wrap{display:block;height:auto}
+    .wrap>*,.side>*{margin-bottom:12px}
+    .side{display:block;grid-column:1;grid-row:auto}
+    .chartbox{height:260px;flex:0 0 260px}
+    .scroll{max-height:300px}
+  }
 </style>
 </head>
 <body>
@@ -74,59 +126,81 @@
 </header>
 
 <div class="wrap">
-  <section class="card wide">
-    <h2>48-hour carbon intensity forecast · cleanest window shaded</h2>
-    <canvas id="chart" height="92"></canvas>
+  <!-- ---------------------------------------------------------- chart -->
+  <section class="card">
+    <div class="hrow">
+      <h2>48-hour carbon intensity forecast · cleanest window shaded</h2>
+      <span class="legend">
+        <span><i style="background:#38d39f"></i>clean</span>
+        <span><i style="background:#f5b945"></i>mixed</span>
+        <span><i style="background:#f2615a"></i>dirty</span>
+        <span><i style="background:rgba(56,211,159,.35)"></i>chosen window</span>
+      </span>
+    </div>
+    <div class="chartbox"><canvas id="chart"></canvas></div>
     <div class="note" id="winnote">—</div>
   </section>
 
-  <section class="card wide">
+  <!-- ----------------------------------------------------------- jobs -->
+  <section class="card">
     <h2>Scheduled jobs</h2>
-    <table>
-      <thead><tr><th>Job</th><th>Urgency</th><th>Deadline</th><th>Decision</th>
-      <th>Saving</th><th>Why</th><th></th></tr></thead>
-      <tbody id="jobs"><tr><td colspan="7" class="reason">loading…</td></tr></tbody>
-    </table>
-    <div class="note">Urgent jobs are dispatched immediately and are never
-      considered for shifting. A job is only delayed when the forecast saving
-      clears the configured threshold.</div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Job</th><th>Urgency</th><th>Deadline</th><th>Decision</th>
+        <th>Saving</th><th>Why</th><th></th></tr></thead>
+        <tbody id="jobs"><tr><td colspan="7" class="reason">loading…</td></tr></tbody>
+      </table>
+    </div>
+    <div class="note">Urgent jobs are dispatched immediately and are never considered
+      for shifting. A job is only delayed when the forecast saving clears the
+      configured threshold.</div>
   </section>
 
-  <section class="card">
-    <h2>Pausable training job</h2>
-    <div class="row">
-      <span class="pill" id="tstatus">idle</span>
-      <span class="reason" id="tepoch">no run yet</span>
-    </div>
-    <div class="bar"><i id="tbar" style="width:0%"></i></div>
-    <div class="row">
-      <button id="spike">⚡ Simulate carbon spike</button>
-      <button class="ghost" id="refresh">Refresh now</button>
-    </div>
-    <div class="note" id="spikenote">Injects a 600 gCO₂/kWh spike into the
-      simulated grid for 45s. A running trainer pauses within one epoch and
-      resumes from its checkpoint.</div>
-  </section>
+  <!-- ------------------------------------------------- right-hand column -->
+  <div class="side">
+    <section class="card" style="flex:0 0 auto">
+      <h2>Verified savings vs. “run immediately” baseline</h2>
+      <div class="stats">
+        <div class="stat"><div class="k">Runs</div><div class="v" id="s-runs">0</div></div>
+        <div class="stat"><div class="k">CO₂ saved</div><div class="v" id="s-saved">0 g</div>
+          <div class="s" id="s-range">—</div></div>
+        <div class="stat"><div class="k">% vs baseline</div><div class="v" id="s-pct">0%</div></div>
+        <div class="stat proof"><div class="k">Urgent jobs delayed</div>
+          <div class="v" id="s-delay">0 min</div><div class="s">hard invariant</div></div>
+      </div>
+      <div class="cmp">
+        <div class="cmp-row"><span>baseline</span>
+          <span class="cmp-track"><i class="base" id="cmp-base"></i></span>
+          <b id="cmp-base-v">—</b></div>
+        <div class="cmp-row"><span>greenshift</span>
+          <span class="cmp-track"><i class="act" id="cmp-act"></i></span>
+          <b id="cmp-act-v">—</b></div>
+      </div>
+      <div class="note">Every CO₂ figure is an estimate with a ±30% band: GitHub does
+        not expose runner location or real power draw.</div>
+    </section>
 
-  <section class="card">
-    <h2>Verified savings vs. “run immediately” baseline</h2>
-    <div class="stats">
-      <div class="stat"><div class="k">Runs</div><div class="v" id="s-runs">0</div></div>
-      <div class="stat"><div class="k">CO₂ saved</div><div class="v" id="s-saved">0 g</div>
-        <div class="s" id="s-range">—</div></div>
-      <div class="stat"><div class="k">% vs baseline</div><div class="v" id="s-pct">0%</div></div>
-      <div class="stat proof"><div class="k">Urgent jobs delayed</div>
-        <div class="v" id="s-delay">0 min</div><div class="s">hard invariant</div></div>
-    </div>
-    <div class="note">Every CO₂ figure is an estimate with a ±30% band: GitHub
-      does not expose runner location or real power draw. Savings are measured
-      against the emissions the same job would have had starting immediately.</div>
-  </section>
+    <section class="card" style="flex:0 0 auto">
+      <h2>Pausable training job</h2>
+      <div class="row">
+        <span class="pill" id="tstatus">idle</span>
+        <span class="reason" id="tepoch">no run yet</span>
+      </div>
+      <div class="bar"><i id="tbar" style="width:0%"></i></div>
+      <div class="row">
+        <button id="spike">⚡ Simulate carbon spike</button>
+        <button class="ghost tiny" id="refresh">Refresh</button>
+      </div>
+      <div class="note" id="spikenote">Injects a 600 gCO₂/kWh spike into the simulated
+        grid for 45s. A running trainer pauses within one epoch and resumes from its
+        checkpoint.</div>
+    </section>
 
-  <section class="card wide">
-    <h2>Event log</h2>
-    <div class="log" id="events">—</div>
-  </section>
+    <section class="card">
+      <h2>Event log</h2>
+      <div class="scroll log" id="events">—</div>
+    </section>
+  </div>
 </div>
 
 <script src="/static/app.js"></script>
