@@ -261,3 +261,30 @@ def test_forecast_survives_a_broken_live_source(monkeypatch):
     r = app.test_client().get("/api/forecast")
     assert r.status_code == 200
     assert r.get_json()["source"] == "sim"
+
+
+def test_undecide_one_job(client):
+    client.post("/api/decide/pr-checks")
+    client.post("/api/decide/nightly-tests")
+    assert client.post("/api/undecide/nightly-tests").get_json()["undone"] == 1
+    jobs = {j["name"]: j for j in client.get("/api/jobs").get_json()["jobs"]}
+    assert jobs["nightly-tests"]["decision"] is None
+    assert jobs["pr-checks"]["decision"] is not None
+    d = client.get("/api/ledger").get_json()
+    assert d["planned"]["jobs"] == 1
+    assert any(e["kind"] == "undecided" for e in d["events"])
+
+
+def test_undecide_all_clears_plans_and_stops_dispatch(client):
+    from greenshift import ledger
+    client.post("/api/decide/pr-checks")
+    client.post("/api/decide/nightly-tests")
+    assert client.post("/api/undecide").get_json()["undone"] == 2
+    assert all(j["decision"] is None for j in client.get("/api/jobs").get_json()["jobs"])
+    assert client.get("/api/ledger").get_json()["planned"]["jobs"] == 0
+    far_future = datetime.now(timezone.utc) + timedelta(days=3)
+    assert ledger.due_decisions(now=far_future) == []  # runner will not start them
+
+
+def test_undecide_unknown_job_is_404(client):
+    assert client.post("/api/undecide/nope").status_code == 404

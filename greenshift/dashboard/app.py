@@ -81,6 +81,8 @@ def create_app(config: Optional[Config] = None) -> Flask:
         out = []
         for job in cfg.jobs:
             row = latest.get(job.name)
+            if row and row["status"] == "cancelled":
+                row = None  # undecided: show the job as not decided
             out.append({
                 **job.to_dict(),
                 "decision": {
@@ -111,6 +113,16 @@ def create_app(config: Optional[Config] = None) -> Flask:
         payload = decision.to_dict()
         payload["decision_id"] = decision_id
         return jsonify(payload)
+
+    @app.post("/api/undecide")
+    @app.post("/api/undecide/<job_name>")
+    def api_undecide(job_name: Optional[str] = None):
+        if job_name is not None and job_name not in cfg.job_names:
+            return jsonify({"error": f"No job named {job_name!r}"}), 404
+        n = ledger.cancel_decisions(job_name)
+        ledger.log_event("undecided", job_name,
+                         f"{n} decision{'s' if n != 1 else ''} undone")
+        return jsonify({"undone": n})
 
     @app.post("/api/spike")
     def api_spike():

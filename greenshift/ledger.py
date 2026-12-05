@@ -256,3 +256,19 @@ def planned_totals(job_names: Optional[List[str]] = None, pue: float = 1.0,
         "g_saved": round(g_saved, 2),
         "pct_saved": round(g_saved / g_baseline * 100.0, 1) if g_baseline > 0 else 0.0,
     }
+
+
+def cancel_decisions(job_name: Optional[str] = None, path: Optional[Path] = None) -> int:
+    """Undo pending decisions (all jobs, or one).  Returns how many were undone.
+
+    Cancelled decisions are never dispatched (the runner only picks up
+    'scheduled') and drop out of planned savings.  Completed runs are untouched.
+    """
+    placeholders = ",".join("?" for _ in PLANNED_STATUSES)
+    sql = f"UPDATE decisions SET status='cancelled' WHERE status IN ({placeholders})"
+    params: list = list(PLANNED_STATUSES)
+    if job_name is not None:
+        sql += " AND job_name=?"
+        params.append(job_name)
+    with connect(path) as conn:
+        return conn.execute(sql, params).rowcount

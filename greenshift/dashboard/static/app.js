@@ -208,9 +208,19 @@ async function loadJobs() {
       <td><span class="pill ${j.urgency}">${j.urgency}</span></td>
       <td class="reason">${j.deadline ? hhmm(j.deadline) + ' UTC' : '—'}</td>
       <td>${verdict}</td><td>${saving}</td><td class="why">${why}</td>
-      <td><button class="ghost tiny" data-job="${j.name}">Decide</button></td>
+      <td style="white-space:nowrap">
+        ${dec ? `<button class="ghost tiny" data-undo="${j.name}">Undo</button> ` : ''}
+        <button class="ghost tiny" data-job="${j.name}">Decide</button></td>
     </tr>`;
   }).join('');
+
+  document.querySelectorAll('#jobs button[data-undo]').forEach((b) => {
+    b.onclick = async () => {
+      b.disabled = true;
+      await fetch(`/api/undecide/${encodeURIComponent(b.dataset.undo)}`, { method: 'POST' });
+      await Promise.all([loadJobs(), loadLedger()]);
+    };
+  });
 
   document.querySelectorAll('#jobs button[data-job]').forEach((b) => {
     b.onclick = async () => {
@@ -296,6 +306,14 @@ $('spike').onclick = async () => {
 };
 
 $('refresh').onclick = () => refresh();
+
+$('undecideall').onclick = async () => {
+  const btn = $('undecideall');
+  btn.disabled = true;
+  await fetch('/api/undecide', { method: 'POST' });
+  btn.disabled = false;
+  await Promise.all([loadJobs(), loadLedger()]);
+};
 
 // Decide every job in one go, one after another so the ledger order is stable.
 $('decideall').onclick = async () => {
