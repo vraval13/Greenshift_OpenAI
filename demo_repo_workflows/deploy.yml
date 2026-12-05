@@ -1,0 +1,17 @@
+name: deploy
+# Urgent: started on demand (or by GreenShift, which never delays urgent jobs).
+on:
+  workflow_dispatch:
+    inputs:
+      greenshift_decision:
+        description: "Why GreenShift started this run"
+        required: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show GreenShift decision
+        run: echo "GreenShift: ${{ inputs.greenshift_decision }}"
+      - name: Fake deploy
+        run: echo "deployed hotfix"

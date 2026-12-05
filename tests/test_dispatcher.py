@@ -10,10 +10,12 @@ import pytest
 
 from greenshift import ledger
 from greenshift.config import Config
+from greenshift.estimator import estimate_run
 from greenshift.github.client import GitHubClient, GitHubError
 from greenshift.github.dispatcher import dispatch, schedule
-from greenshift.models import Decision, Job, SignalType, Urgency
+from greenshift.models import Decision, ForecastPoint, Job, SignalType, Urgency
 from greenshift.runner import run_due
+from greenshift.scheduler import decide
 
 
 def response(status=204, payload=None, text=""):
@@ -128,8 +130,32 @@ def test_dispatch_starts_the_workflow_and_records_the_run():
     assert "Cleanest window" in kwargs["inputs"]["greenshift_decision"]
 
     t = ledger.totals()
-    assert t["runs"] == 1 and t["g_baseline"] == 100.0
+    assert t["runs"] == 1
+    # Baseline is costed like the run itself (PUE + embodied), at the
+    # intensity implied by the scheduler's 100 g for 40 min at 25 W.
+    expected = estimate_run(40 * 60.0, 25.0, 100.0 / (25 / 1000 * 40 / 60))["g_co2"]
+    assert t["g_baseline"] == pytest.approx(expected, abs=0.01)
     assert ledger.latest_decisions()["nightly-tests"]["status"] == "dispatched"
+
+
+def test_shifted_run_shows_a_saving_in_the_ledger():
+    """A run moved from 368 to 132 g/kWh must show up as a saving, not a loss.
+
+    Regression: the baseline used to omit PUE and embodied carbon while the
+    actual run included both, so every dispatched job reported 0% saved.
+    """
+    job = github_job()
+    now = datetime(2026, 12, 5, 18, 0, tzinfo=timezone.utc)
+    forecast = [ForecastPoint(now + timedelta(minutes=30 * i),
+                              now + timedelta(minutes=30 * (i + 1)),
+                              368.0 if i < 10 else 132.0) for i in range(48)]
+    dec = decide(job, forecast, now)
+    assert not dec.run_now
+
+    dispatch(job, dec, client=MagicMock(), now=dec.start_at)
+    t = ledger.totals()
+    assert t["g_actual"] < t["g_baseline"]
+    assert t["g_saved"] > 0 and t["pct_saved"] > 0
 
 
 def test_dispatch_failure_is_recorded_not_raised():
@@ -215,3 +241,33 @@ def test_run_due_marks_local_targets_without_dispatching():
 
 def test_run_due_on_an_empty_ledger():
     assert run_due(config_with(), client=MagicMock()) == []
+
+
+def test_planned_totals_use_the_latest_pending_decision_per_job():
+    job = github_job()
+    schedule(job, decision(g_now=100.0))                 # superseded
+    did = schedule(job, decision(g_now=200.0))           # latest: 200 -> 60
+    urgent = decision("pr-checks", run_now=True, g_now=10.0)
+    urgent.expected_g_best = 10.0                        # run now: no saving
+    schedule(github_job("pr-checks", Urgency.URGENT), urgent)
+    p = ledger.planned_totals(pue=1.0)
+    assert p["jobs"] == 2 and p["shifted"] == 1 and p["run_now"] == 1
+    assert p["g_baseline"] == 210.0 and p["g_saved"] == 140.0
+
+    # Once dispatched it is a run (verified), no longer a plan.
+    ledger.mark_decision(did, "dispatched")
+    assert ledger.planned_totals()["jobs"] == 1
+
+
+def test_planned_totals_scale_by_pue_and_filter_jobs():
+    schedule(github_job(), decision(g_now=100.0))
+    schedule(github_job("other"), decision("other", g_now=100.0))
+    p = ledger.planned_totals(job_names=["nightly-tests"], pue=1.2)
+    assert p["jobs"] == 1 and p["g_baseline"] == 120.0
+
+
+def test_scheduled_event_is_short_and_readable():
+    start = datetime(2026, 12, 6, 5, 0, tzinfo=timezone.utc)
+    schedule(github_job(), decision(start_at=start))
+    detail = ledger.recent_events(1)[0]["detail"]
+    assert detail == "→ Sun 05:00 UTC, −40% CO₂"

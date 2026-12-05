@@ -1,5 +1,11 @@
 # GreenShift job configuration.
 # Secrets never live here -- tokens are read from the environment only.
+#
+# urgency:  urgent   -> always runs immediately, never shifted
+#           flexible -> may wait up to max_delay_hours for a cleaner window
+#           deadline -> must finish by `deadline` (ISO8601, "tomorrow HH:MM", "+6h", "90m")
+# target:   github   -> started via workflow_dispatch (files in demo_repo_workflows/)
+#           local    -> marked due on the ledger for the operator / a local runner
 
 source: uk            # uk | watttime | electricitymaps | sim
 region: 13            # UK region id (13 = London); WattTime: CAISO_NORTH; EM: zone e.g. DE
@@ -7,14 +13,23 @@ min_saving_pct: 15    # don't delay a job for less than this
 pue: 1.2              # data-centre overhead multiplier
 
 jobs:
-  # Urgent: blocks a developer. Never delayed, whatever the grid is doing.
+  # ------------------------------------------------------------------ urgent
+  # Blocks a developer. Never delayed, whatever the grid is doing.
   - name: pr-checks
     urgency: urgent
     duration_minutes: 6
     avg_power_watts: 25
     target: {type: github, repo: YOUR_USER/greenshift-demo, workflow: pr-checks.yml, ref: main}
 
-  # Flexible: nobody is waiting on it tonight, so shift it to the clean window.
+  # A production fix: users are affected right now. Carbon never outranks this.
+  - name: deploy-hotfix
+    urgency: urgent
+    duration_minutes: 10
+    avg_power_watts: 25
+    target: {type: github, repo: YOUR_USER/greenshift-demo, workflow: deploy.yml, ref: main}
+
+  # ---------------------------------------------------------------- flexible
+  # Nobody is waiting on it tonight, so shift it to the clean window.
   - name: nightly-tests
     urgency: flexible
     max_delay_hours: 12
@@ -22,7 +37,80 @@ jobs:
     avg_power_watts: 25
     target: {type: github, repo: YOUR_USER/greenshift-demo, workflow: nightly-tests.yml, ref: main}
 
-  # Deadline + pausable: the long AI job where shifting actually matters.
+  # Docs site rebuild: only needs to be fresh by the next working day.
+  - name: docs-build
+    urgency: flexible
+    max_delay_hours: 8
+    duration_minutes: 15
+    avg_power_watts: 25
+    target: {type: github, repo: YOUR_USER/greenshift-demo, workflow: docs-build.yml, ref: main}
+
+  # Daily vulnerability scan of dependencies: any time in the next day is fine.
+  - name: dependency-scan
+    urgency: flexible
+    max_delay_hours: 24
+    duration_minutes: 20
+    avg_power_watts: 25
+    target: {type: github, repo: YOUR_USER/greenshift-demo, workflow: dependency-scan.yml, ref: main}
+
+  # Rebuild base images to pick up OS patches: heavier, still not time-critical.
+  - name: container-rebuild
+    urgency: flexible
+    max_delay_hours: 12
+    duration_minutes: 30
+    avg_power_watts: 40
+    target: {type: github, repo: YOUR_USER/greenshift-demo, workflow: container-rebuild.yml, ref: main}
+
+  # Long, low-power fuzzing run once a week: the most flexible job there is.
+  - name: weekly-fuzzing
+    urgency: flexible
+    max_delay_hours: 24
+    duration_minutes: 180
+    avg_power_watts: 25
+    target: {type: github, repo: YOUR_USER/greenshift-demo, workflow: weekly-fuzzing.yml, ref: main}
+
+  # A backup nobody needs before morning.
+  - name: nightly-backup
+    urgency: flexible
+    max_delay_hours: 10
+    duration_minutes: 90
+    avg_power_watts: 60
+    target: {type: local, command: "echo 'run your backup here'"}
+
+  # Compress and archive old logs: housekeeping with a short window.
+  - name: log-compaction
+    urgency: flexible
+    max_delay_hours: 6
+    duration_minutes: 45
+    avg_power_watts: 50
+    target: {type: local, command: "echo 'compact logs here'"}
+
+  # ---------------------------------------------------------------- deadline
+  # An eval that must be ready within 6 hours.
+  - name: eval-suite
+    urgency: deadline
+    deadline: "+6h"
+    duration_minutes: 60
+    avg_power_watts: 150
+    target: {type: local, command: "echo 'run your eval here'"}
+
+  # Overnight ETL: dashboards must have yesterday's data by 06:00.
+  - name: data-pipeline
+    urgency: deadline
+    deadline: "tomorrow 06:00"
+    duration_minutes: 60
+    avg_power_watts: 120
+    target: {type: local, command: "echo 'run the ETL here'"}
+
+  # Rebuild the search/RAG vector index on a GPU before the working day.
+  - name: embedding-reindex
+    urgency: deadline
+    deadline: "tomorrow 09:00"
+    duration_minutes: 150
+    avg_power_watts: 250
+    target: {type: local, command: "echo 'rebuild embeddings here'"}
+
+  # The long AI job where shifting actually matters; pauses on carbon spikes.
   - name: model-training
     urgency: deadline
     deadline: "tomorrow 08:00"
@@ -30,3 +118,12 @@ jobs:
     avg_power_watts: 300
     pausable: true
     target: {type: local, command: "greenshift train --epochs 30"}
+
+  # Bigger fine-tune with a longer runway: 4 h of GPU time, due within 18 h.
+  - name: model-finetune
+    urgency: deadline
+    deadline: "+18h"
+    duration_minutes: 240
+    avg_power_watts: 400
+    pausable: true
+    target: {type: local, command: "greenshift train --epochs 60"}

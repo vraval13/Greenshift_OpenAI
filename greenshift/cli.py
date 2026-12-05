@@ -134,7 +134,8 @@ def cmd_train(args: argparse.Namespace) -> int:
     print(f"\nDone. accuracy={result['accuracy']:.3f} "
           f"pauses={result['pauses']} "
           f"energy={result['energy_kwh']*1000:.3f} Wh "
-          f"CO2={format_with_range(result['g_co2'])}")
+          f"CO2={format_with_range(result['g_co2'])} "
+          f"(without pausing: {format_with_range(result['baseline_g_co2'])})")
     if result["resumed_from"]:
         print(f"Resumed from epoch {result['resumed_from']}.")
     return 0
@@ -282,7 +283,7 @@ def build_parser() -> argparse.ArgumentParser:
     rep.set_defaults(func=cmd_report)
 
     sv = sub.add_parser("serve", help="dashboard + background runner loop")
-    sv.add_argument("--port", type=int, default=5000)
+    sv.add_argument("--port", type=int, default=8050)  # 5000 is taken by macOS AirPlay
     sv.add_argument("--host", default="127.0.0.1")
     sv.add_argument("--no-runner", action="store_true")
     sv.set_defaults(func=cmd_serve)

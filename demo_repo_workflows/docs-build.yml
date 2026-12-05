@@ -1,0 +1,19 @@
+name: docs-build
+on:
+  schedule:
+    # 17:00 UTC sits on the evening peak: a candidate for the PR bot.
+    - cron: "0 17 * * *"
+  workflow_dispatch:
+    inputs:
+      greenshift_decision:
+        description: "Why GreenShift started this run"
+        required: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show GreenShift decision
+        run: echo "GreenShift: ${{ inputs.greenshift_decision }}"
+      - name: Fake docs build
+        run: sleep 15 && echo "docs built"

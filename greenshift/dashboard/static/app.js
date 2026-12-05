@@ -188,9 +188,12 @@ async function loadForecast() {
 
 async function loadJobs() {
   const d = await (await fetch('/api/jobs')).json();
+  const decided = d.jobs.filter((j) => j.decision).length;
+  $('jobcount').textContent = `${d.jobs.length} jobs · ${decided} decided` +
+    (d.jobs.length > 6 ? ' · scroll for more' : '');
   $('jobs').innerHTML = d.jobs.map((j) => {
     const dec = j.decision;
-    let verdict = '<span class="reason">no decision yet</span>';
+    let verdict = '<span class="reason">not decided</span>';
     let saving = '—';
     let why = '<span class="reason">press Decide</span>';
     if (dec) {
@@ -198,13 +201,13 @@ async function loadJobs() {
         ? '<span class="pill flexible">run now</span>'
         : `<b>${hhmm(dec.start_at)} UTC</b>`;
       saving = dec.run_now ? '0%' : `<span class="g">−${dec.saving_pct}%</span>`;
-      why = `<span class="reason">${dec.reason}</span>`;
+      why = `<span class="reason" title="${dec.reason}">${dec.reason}</span>`;
     }
     return `<tr>
       <td><b>${j.name}</b></td>
       <td><span class="pill ${j.urgency}">${j.urgency}</span></td>
       <td class="reason">${j.deadline ? hhmm(j.deadline) + ' UTC' : '—'}</td>
-      <td>${verdict}</td><td>${saving}</td><td>${why}</td>
+      <td>${verdict}</td><td>${saving}</td><td class="why">${why}</td>
       <td><button class="ghost tiny" data-job="${j.name}">Decide</button></td>
     </tr>`;
   }).join('');
@@ -218,23 +221,39 @@ async function loadJobs() {
   });
 }
 
+// Grams below 1 kg, kilograms above, so big training jobs stay readable.
+const fmtG = (g) => (g >= 1000 ? `${(g / 1000).toFixed(2)} kg`
+  : `${g.toFixed(g < 10 ? 1 : 0)} g`);
+
+const pct = (v) => (v >= 0.5 ? `−${v.toFixed(0)}%` : '0%');
+
 async function loadLedger() {
   const d = await (await fetch('/api/ledger')).json();
-  const t = d.totals;
-  $('s-runs').textContent = t.runs;
-  $('s-saved').textContent = `${t.g_saved.toFixed(0)} g`;
-  $('s-range').textContent = `range ${t.g_saved_low.toFixed(0)}–${t.g_saved_high.toFixed(0)} g`;
-  $('s-pct').textContent = `${t.pct_saved.toFixed(0)}%`;
+  const t = d.totals, p = d.planned;
+
+  // Planned: updates the moment a job is decided.
+  $('p-jobs').textContent = p.jobs;
+  $('p-split').textContent = p.jobs
+    ? `${p.shifted} shifted · ${p.run_now} run now` : 'press Decide';
+  $('p-saved').textContent = fmtG(p.g_saved);
+  $('p-sub').textContent = p.jobs
+    ? `${pct(p.pct_saved)} · range ${fmtG(p.g_saved_low)}–${fmtG(p.g_saved_high)}`
+    : '—';
+
+  // Verified: completed runs only.
+  $('s-saved').textContent = fmtG(t.g_saved);
+  $('s-sub').textContent =
+    `${t.runs} completed run${t.runs === 1 ? '' : 's'} · ${pct(t.pct_saved)}`;
   $('s-delay').textContent = `${t.urgent_delay_minutes.toFixed(0)} min`;
 
-  // Baseline vs actual, as two bars. Scaled to the larger of the two so the
+  // Run-now vs scheduled, as two bars. Scaled to the larger of the two so the
   // comparison is honest even when GreenShift came out behind.
-  const base = t.g_baseline || 0, act = t.g_actual || 0;
+  const base = p.g_baseline || 0, act = p.g_planned || 0;
   const max = Math.max(base, act);
   $('cmp-base').style.width = max > 0 ? `${(base / max) * 100}%` : '0%';
   $('cmp-act').style.width = max > 0 ? `${(act / max) * 100}%` : '0%';
-  $('cmp-base-v').textContent = `~${base.toFixed(0)} g`;
-  $('cmp-act-v').textContent = `~${act.toFixed(0)} g`;
+  $('cmp-base-v').textContent = `~${fmtG(base)}`;
+  $('cmp-act-v').textContent = `~${fmtG(act)}`;
 
   $('events').innerHTML = d.events.length
     ? d.events.map((e) =>
@@ -277,6 +296,20 @@ $('spike').onclick = async () => {
 };
 
 $('refresh').onclick = () => refresh();
+
+// Decide every job in one go, one after another so the ledger order is stable.
+$('decideall').onclick = async () => {
+  const btn = $('decideall');
+  btn.disabled = true;
+  const { jobs } = await (await fetch('/api/jobs')).json();
+  for (const [i, j] of jobs.entries()) {
+    btn.textContent = `Deciding ${i + 1}/${jobs.length}…`;
+    await fetch(`/api/decide/${encodeURIComponent(j.name)}`, { method: 'POST' });
+  }
+  btn.textContent = 'Decide all';
+  btn.disabled = false;
+  await Promise.all([loadJobs(), loadLedger()]);
+};
 
 async function refresh() {
   // Settled, not all: one failing endpoint must not blank the whole page.

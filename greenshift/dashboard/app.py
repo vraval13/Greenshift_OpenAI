@@ -18,6 +18,7 @@ from ..carbon import get_source
 from ..carbon.simulated import SimulatedSource, inject_spike
 from ..config import Config, load_config
 from ..estimator import with_uncertainty
+from ..github.dispatcher import schedule
 from ..models import Urgency
 from ..scheduler import cleanest_window, decide
 from ..trainer.pausable import read_status
@@ -105,7 +106,8 @@ def create_app(config: Optional[Config] = None) -> Flask:
         decision = decide(job, points, datetime.now(timezone.utc),
                           min_saving_pct=cfg.min_saving_pct)
         decision.signal_type = src.signal_type
-        decision_id = ledger.record_decision(decision, urgency=job.urgency)
+        # schedule() records the decision AND logs it, so the event log shows it.
+        decision_id = schedule(job, decision)
         payload = decision.to_dict()
         payload["decision_id"] = decision_id
         return jsonify(payload)
@@ -132,8 +134,12 @@ def create_app(config: Optional[Config] = None) -> Flask:
     def api_ledger():
         t = ledger.totals()
         low, high = with_uncertainty(t["g_saved"])
+        p = ledger.planned_totals(cfg.job_names, pue=cfg.pue)
+        p_low, p_high = with_uncertainty(p["g_saved"])
         return jsonify({
             "totals": {**t, "g_saved_low": round(low, 2), "g_saved_high": round(high, 2)},
+            "planned": {**p, "g_saved_low": round(p_low, 2),
+                        "g_saved_high": round(p_high, 2)},
             "runs": ledger.recent_runs(15),
             "events": ledger.recent_events(25),
         })
@@ -145,11 +151,12 @@ def create_app(config: Optional[Config] = None) -> Flask:
     @app.get("/badge.svg")
     def badge():
         t = ledger.totals()
-        runs = max(1, t["runs"])
-        per_run = t["g_actual"] / runs
-        label = "CO₂/run"
-        value = f"~{per_run:.0f} g | saved {t['pct_saved']:.0f}%"
-        colour = "#4c1" if t["pct_saved"] >= 15 else "#dfb317"
+        p = ledger.planned_totals(cfg.job_names, pue=cfg.pue)
+        # Planned and verified side by side: the planned figure moves as soon
+        # as jobs are scheduled; the verified one only once they have run.
+        label = "CO₂ saved"
+        value = f"{p['pct_saved']:.0f}% planned | {t['pct_saved']:.0f}% verified"
+        colour = "#4c1" if max(p["pct_saved"], t["pct_saved"]) >= 15 else "#dfb317"
         lw, vw = 70, 8 + 7 * len(value)
         svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{lw + vw}" height="20" role="img">
   <linearGradient id="s" x2="0" y2="100%"><stop offset="0" stop-color="#bbb" stop-opacity=".1"/><stop offset="1" stop-opacity=".1"/></linearGradient>

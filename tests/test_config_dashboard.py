@@ -207,7 +207,39 @@ def test_badge_is_valid_svg(client):
     assert r.status_code == 200
     assert r.headers["Content-Type"].startswith("image/svg+xml")
     body = r.data.decode()
-    assert body.startswith("<svg") and "CO₂/run" in body and "saved" in body
+    assert body.startswith("<svg") and "CO₂ saved" in body
+    assert "planned" in body and "verified" in body
+
+
+def test_decide_logs_an_event_for_the_event_log(client):
+    client.post("/api/decide/pr-checks")
+    client.post("/api/decide/nightly-tests")
+    events = client.get("/api/ledger").get_json()["events"]
+    logged = {e["job_name"] for e in events if e["kind"] in ("run_now", "scheduled")}
+    assert logged == {"pr-checks", "nightly-tests"}
+
+
+def test_decide_updates_planned_savings_straight_away(client):
+    before = client.get("/api/ledger").get_json()["planned"]
+    assert before["jobs"] == 0 and before["g_saved"] == 0
+
+    client.post("/api/decide/pr-checks")
+    d = client.post("/api/decide/nightly-tests").get_json()
+    p = client.get("/api/ledger").get_json()["planned"]
+    assert p["jobs"] == 2 and p["run_now"] == (2 if d["run_now"] else 1)
+    assert p["g_planned"] <= p["g_baseline"]
+    assert p["g_saved_low"] <= p["g_saved"] <= p["g_saved_high"]
+    # Planned is a forecast: it must not leak into the verified totals.
+    assert client.get("/api/ledger").get_json()["totals"]["runs"] == 0
+
+
+def test_deciding_twice_does_not_double_count(client):
+    client.post("/api/decide/nightly-tests")
+    once = client.get("/api/ledger").get_json()["planned"]
+    client.post("/api/decide/nightly-tests")
+    twice = client.get("/api/ledger").get_json()["planned"]
+    assert twice["jobs"] == once["jobs"] == 1
+    assert twice["g_baseline"] == pytest.approx(once["g_baseline"], rel=0.05)
 
 
 def test_forecast_survives_a_broken_live_source(monkeypatch):

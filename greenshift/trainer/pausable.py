@@ -161,6 +161,15 @@ def train(total_epochs: int, checkpoint_path: str = DEFAULT_CHECKPOINT,
     pauses = 0
     wait_started = time.time()
 
+    # Baseline = the same work with no pausing.  Without a pause, the work done
+    # after resuming would have run *during* the spike instead, so for as many
+    # seconds of work as the pause lasted we cost the baseline at the
+    # intensity seen while paused.  Epochs that never paused cost the same in
+    # both columns, so the difference is exactly what pausing avoided.
+    baseline_g = 0.0
+    owed_s = 0.0        # seconds of work that would have hit the spike
+    owed_g = 0.0        # mean intensity seen while paused
+
     for epoch in range(start_epoch, total_epochs):
         epoch_start = time.time()
         loss = model.train_epoch(X, y, lr=0.5)
@@ -177,6 +186,12 @@ def train(total_epochs: int, checkpoint_path: str = DEFAULT_CHECKPOINT,
                            include_embodied=False)
         total_energy_kwh += est["energy_kwh"]
         total_g += est["g_co2"]
+        if owed_s > 0:
+            dirty = min(1.0, owed_s / duration_s)
+            baseline_g += est["energy_kwh"] * (dirty * owed_g + (1 - dirty) * intensity)
+            owed_s = max(0.0, owed_s - duration_s)
+        else:
+            baseline_g += est["g_co2"]
 
         write_status(status="running", epoch=epoch + 1, total_epochs=total_epochs,
                      loss=round(loss, 4), paused=False,
@@ -201,9 +216,11 @@ def train(total_epochs: int, checkpoint_path: str = DEFAULT_CHECKPOINT,
                          current_g=round(intensity, 1))
 
             wait_started = time.time()
+            seen = [intensity]
             while True:
                 time.sleep(pause_poll_seconds)
                 intensity = source.current().g_per_kwh
+                seen.append(intensity)
                 slack = latest_finish - datetime.now(timezone.utc)
                 write_status(current_g=round(intensity, 1))
                 if should_resume(intensity, window_avg, slack):
@@ -213,6 +230,13 @@ def train(total_epochs: int, checkpoint_path: str = DEFAULT_CHECKPOINT,
                     log.warning("Pause wait exceeded %.0fs; resuming to protect the deadline",
                                 max_wait_seconds)
                     break
+
+            # The pause's readings, excluding the final one that allowed the resume.
+            dirty_readings = seen[:-1] or seen
+            paused_s = time.time() - wait_started
+            owed_g = ((owed_g * owed_s + sum(dirty_readings) / len(dirty_readings) * paused_s)
+                      / (owed_s + paused_s)) if (owed_s + paused_s) > 0 else owed_g
+            owed_s += paused_s
 
             log.info("Resumed from epoch %d (grid %.0f g/kWh)", epoch + 1, intensity)
             if log_to_ledger:
@@ -225,9 +249,12 @@ def train(total_epochs: int, checkpoint_path: str = DEFAULT_CHECKPOINT,
     accuracy = model.accuracy(X, y)
     low, high = total_g * 0.7, total_g * 1.3
     if log_to_ledger and run_id:
-        ledger.finish_run(run_id, total_energy_kwh, total_g, low, high, status="done")
+        ledger.finish_run(run_id, total_energy_kwh, total_g, low, high, status="done",
+                          baseline_g_co2=baseline_g)
+        saved = max(0.0, baseline_g - total_g)
         ledger.log_event("training_done", job_name,
-                         f"epochs={total_epochs} acc={accuracy:.3f} pauses={pauses}")
+                         f"epochs={total_epochs} acc={accuracy:.3f} pauses={pauses} "
+                         f"saved={saved:.3f} g")
     write_status(status="done", paused=False, epoch=total_epochs,
                  accuracy=round(accuracy, 4), pauses=pauses,
                  energy_kwh=round(total_energy_kwh, 6), g_co2=round(total_g, 3))
@@ -241,5 +268,6 @@ def train(total_epochs: int, checkpoint_path: str = DEFAULT_CHECKPOINT,
         "g_co2": total_g,
         "g_co2_low": low,
         "g_co2_high": high,
+        "baseline_g_co2": baseline_g,
         "resumed_from": start_epoch,
     }

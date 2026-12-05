@@ -47,7 +47,7 @@ greenshift forecast --hours 12
 # Fully offline (simulated grid) — good for flaky Wi-Fi:
 export CARBON_SOURCE=sim
 greenshift decide nightly-tests
-greenshift serve             # dashboard on http://127.0.0.1:5000
+greenshift serve             # dashboard on http://127.0.0.1:8050
 ```
 
 Run the whole story end to end:
@@ -55,6 +55,10 @@ Run the whole story end to end:
 ```bash
 NONSTOP=1 ./scripts/demo.sh
 ```
+
+Or explore one piece at a time with the worked examples in
+[examples/](examples/README.md): scheduler scenarios, CO₂ estimates,
+pause/resume, the PR bot and a simulated week of savings.
 
 ---
 
@@ -70,7 +74,7 @@ NONSTOP=1 ./scripts/demo.sh
 | `greenshift spike --minutes 1 --g 600 [--clear]` | inject a simulated carbon spike |
 | `greenshift propose-pr --workflow .github/workflows/nightly-tests.yml` | open the cron-moving PR |
 | `greenshift report [--events]` | ledger totals |
-| `greenshift serve [--port 5000]` | dashboard + background runner loop |
+| `greenshift serve [--port 8050]` | dashboard + background runner loop |
 
 ---
 
@@ -168,7 +172,7 @@ shifting alone solves this.
 ## Tests
 
 ```bash
-pytest -q      # 158 tests, no network required
+pytest -q      # 190 tests, no network required
 ```
 
 Acceptance criteria, each covered by tests:

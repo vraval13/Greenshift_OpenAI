@@ -155,6 +155,13 @@ def test_training_pauses_on_a_spike_and_resumes(ckpt):
     kinds = [e["kind"] for e in ledger.recent_events(50)]
     assert "paused" in kinds and "resumed" in kinds
 
+    # Pausing avoided the spike, so the ledger must show a saving against
+    # the no-pause baseline (it used to record a baseline of 0).
+    assert result["baseline_g_co2"] > result["g_co2"]
+    run = ledger.recent_runs(1)[0]
+    assert run["baseline_g_co2"] == pytest.approx(result["baseline_g_co2"])
+    assert run["baseline_g_co2"] > run["g_co2"]
+
 
 def test_training_does_not_pause_on_a_clean_grid(ckpt):
     clear_spikes()
@@ -162,6 +169,8 @@ def test_training_does_not_pause_on_a_clean_grid(ckpt):
     result = train(total_epochs=3, checkpoint_path=ckpt, source=source,
                    job=training_job(), epoch_seconds=0.0, log_to_ledger=False)
     assert result["pauses"] == 0
+    # No pause, nothing avoided: baseline and actual are the same work.
+    assert result["baseline_g_co2"] == pytest.approx(result["g_co2"])
 
 
 def test_deadline_pressure_prevents_pausing(ckpt):

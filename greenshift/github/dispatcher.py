@@ -20,6 +20,16 @@ from .client import GitHubClient, GitHubError
 log = logging.getLogger("greenshift.dispatcher")
 
 
+def _baseline_intensity(job: Job, decision: Decision) -> float:
+    """Grid intensity (g/kWh) the job would have seen had it started at once.
+
+    The scheduler stores the baseline as grams for its own energy figure
+    (power x duration, no PUE), so divide that energy back out.
+    """
+    scheduler_kwh = job.avg_power_watts / 1000.0 * (job.duration_minutes / 60.0)
+    return decision.expected_g_now / scheduler_kwh if scheduler_kwh > 0 else 0.0
+
+
 def schedule(job: Job, decision: Decision) -> int:
     """Persist a decision; the runner loop dispatches it when it comes due."""
     decision_id = ledger.record_decision(decision, urgency=job.urgency)
@@ -27,7 +37,8 @@ def schedule(job: Job, decision: Decision) -> int:
         ledger.log_event("run_now", job.name, decision.reason)
     else:
         ledger.log_event("scheduled", job.name,
-                         f"start_at={decision.start_at.isoformat()} :: {decision.reason}")
+                         f"→ {decision.start_at:%a %H:%M} UTC, "
+                         f"−{decision.saving_pct:.0f}% CO₂")
     return decision_id
 
 
@@ -69,10 +80,20 @@ def dispatch(job: Job, decision: Decision, client: Optional[GitHubClient] = None
             ledger.mark_decision(decision_id, "failed")
         return None
 
+    # The run is costed below with PUE and embodied carbon, so the baseline
+    # must be too: comparing a full SCI figure against the scheduler's bare
+    # operational estimate made every shifted run look worse than running now.
+    baseline = estimate_run(
+        duration_s=job.duration_minutes * 60.0,
+        avg_power_watts=job.avg_power_watts,
+        g_per_kwh=_baseline_intensity(job, decision),
+        pue=pue,
+    )
+
     run_id = ledger.start_run(
         job_name=job.name,
         urgency=job.urgency,
-        baseline_g_co2=decision.expected_g_now,
+        baseline_g_co2=baseline["g_co2"],
         delay_minutes=delay_minutes,
         decision_id=decision_id,
         status="running",

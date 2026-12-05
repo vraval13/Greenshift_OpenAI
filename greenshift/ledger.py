@@ -148,13 +148,19 @@ def start_run(job_name: str, urgency: Urgency = Urgency.FLEXIBLE,
 
 def finish_run(run_id: int, energy_kwh: float, g_co2: float, g_co2_low: float,
                g_co2_high: float, status: str = "done",
+               baseline_g_co2: Optional[float] = None,
                path: Optional[Path] = None) -> None:
+    """Close a run.  Pass `baseline_g_co2` when it is only known at the end
+    (the pausable trainer learns what a pause avoided only after it happens)."""
     with connect(path) as conn:
         conn.execute(
             """UPDATE runs SET ended_at=?, energy_kwh=?, g_co2=?, g_co2_low=?,
                    g_co2_high=?, status=? WHERE id=?""",
             (_now(), energy_kwh, g_co2, g_co2_low, g_co2_high, status, run_id),
         )
+        if baseline_g_co2 is not None:
+            conn.execute("UPDATE runs SET baseline_g_co2=? WHERE id=?",
+                         (baseline_g_co2, run_id))
 
 
 def set_run_status(run_id: int, status: str, path: Optional[Path] = None) -> None:
@@ -217,4 +223,36 @@ def totals(path: Optional[Path] = None) -> Dict[str, Any]:
         "pct_saved": round(pct, 1),
         "urgent_delay_minutes": round(float(row["urgent_delay_minutes"]), 2),
         "scheduled_pending": int(pending),
+    }
+
+
+#: Decisions that have been made but not yet turned into a completed run.
+PLANNED_STATUSES = ("scheduled", "run_now", "due_local")
+
+
+def planned_totals(job_names: Optional[List[str]] = None, pue: float = 1.0,
+                   path: Optional[Path] = None) -> Dict[str, Any]:
+    """Expected savings from each job's latest decision that has not run yet.
+
+    These are forecasts, not measurements, and are reported separately from
+    `totals()`: a saving only counts as verified once the job actually runs.
+    Only the latest decision per job counts, so pressing Decide twice does not
+    double the figure.  Grams are electricity only (scaled by `pue`); embodied
+    carbon is the same whenever a job runs, so it cannot change the saving.
+    """
+    rows = [r for name, r in latest_decisions(path).items()
+            if r["status"] in PLANNED_STATUSES
+            and (job_names is None or name in job_names)]
+    g_baseline = sum(float(r["expected_g_now"]) for r in rows) * pue
+    g_planned = sum(float(r["expected_g_best"]) for r in rows) * pue
+    g_saved = max(0.0, g_baseline - g_planned)
+    shifted = sum(1 for r in rows if not r["run_now"])
+    return {
+        "jobs": len(rows),
+        "shifted": shifted,
+        "run_now": len(rows) - shifted,
+        "g_baseline": round(g_baseline, 2),
+        "g_planned": round(g_planned, 2),
+        "g_saved": round(g_saved, 2),
+        "pct_saved": round(g_saved / g_baseline * 100.0, 1) if g_baseline > 0 else 0.0,
     }

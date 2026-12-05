@@ -2,7 +2,7 @@ name: greenshift-report
 # Posts an estimated CO2 figure to the job summary after another workflow finishes.
 on:
   workflow_run:
-    workflows: ["nightly-tests", "pr-checks"]
+    workflows: ["nightly-tests", "pr-checks", "deploy", "docs-build", "dependency-scan", "container-rebuild", "weekly-fuzzing"]
     types: [completed]
 
 jobs:

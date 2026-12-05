@@ -1,0 +1,19 @@
+name: dependency-scan
+on:
+  schedule:
+    # 19:00 UTC: usually the dirtiest hour of the day on the UK grid.
+    - cron: "0 19 * * *"
+  workflow_dispatch:
+    inputs:
+      greenshift_decision:
+        description: "Why GreenShift started this run"
+        required: false
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show GreenShift decision
+        run: echo "GreenShift: ${{ inputs.greenshift_decision }}"
+      - name: Fake dependency audit
+        run: sleep 20 && echo "0 known vulnerabilities"

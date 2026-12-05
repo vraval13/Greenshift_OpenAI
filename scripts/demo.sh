@@ -43,4 +43,4 @@ $GS report --events
 
 hr "Dashboard"
 echo "Start it with:  $GS serve"
-echo "Then open:      http://127.0.0.1:5000"
+echo "Then open:      http://127.0.0.1:8050"
