@@ -1,0 +1,44 @@
+name: greenshift-report
+# Posts an estimated CO2 figure to the job summary after another workflow finishes.
+on:
+  workflow_run:
+    workflows: ["nightly-tests", "pr-checks"]
+    types: [completed]
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Estimate CO2 for the completed run
+        env:
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          STARTED: ${{ github.event.workflow_run.run_started_at }}
+          UPDATED: ${{ github.event.workflow_run.updated_at }}
+          WORKFLOW: ${{ github.event.workflow_run.name }}
+        run: |
+          set -euo pipefail
+          START_S=$(date -d "$STARTED" +%s)
+          END_S=$(date -d "$UPDATED" +%s)
+          DUR=$(( END_S - START_S )); [ "$DUR" -lt 1 ] && DUR=1
+          # Assumed 2-vCPU runner draw, PUE 1.2. Documented assumption, not a measurement.
+          WATTS=25; PUE=1.2
+          INTENSITY=$(curl -s -H "Accept: application/json" \
+            https://api.carbonintensity.org.uk/intensity \
+            | grep -o '"actual":[0-9]*' | head -1 | cut -d: -f2)
+          INTENSITY=${INTENSITY:-250}
+          KWH=$(awk "BEGIN{printf \"%.6f\", $WATTS*$PUE*$DUR/3600000}")
+          G=$(awk "BEGIN{printf \"%.2f\", $KWH*$INTENSITY}")
+          LO=$(awk "BEGIN{printf \"%.2f\", $G*0.7}")
+          HI=$(awk "BEGIN{printf \"%.2f\", $G*1.3}")
+          {
+            echo "### 🌱 GreenShift estimate — $WORKFLOW"
+            echo ""
+            echo "| Metric | Value |"
+            echo "|---|---|"
+            echo "| Duration | ${DUR}s |"
+            echo "| Grid intensity (UK, average signal) | ${INTENSITY} gCO₂/kWh |"
+            echo "| Energy (incl. PUE ${PUE}) | ${KWH} kWh |"
+            echo "| **Estimated CO₂** | **${G} g** (${LO}–${HI} g) |"
+            echo ""
+            echo "Estimate ±30%: runner location and real power draw are not exposed by GitHub."
+          } >> "$GITHUB_STEP_SUMMARY"

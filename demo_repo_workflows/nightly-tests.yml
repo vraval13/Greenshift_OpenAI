@@ -1,0 +1,20 @@
+name: nightly-tests
+on:
+  schedule:
+    # 18:00 UTC is deliberately a dirty hour, so the GreenShift PR bot has
+    # something worth fixing during the demo.
+    - cron: "0 18 * * *"
+  workflow_dispatch:
+    inputs:
+      greenshift_decision:
+        description: "Why GreenShift started this run"
+        required: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show GreenShift decision
+        run: echo "GreenShift: ${{ inputs.greenshift_decision }}"
+      - name: Fake test suite
+        run: sleep 30 && echo "tests passed"

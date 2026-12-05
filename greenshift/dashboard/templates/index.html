@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GreenShift — carbon-aware compute</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0b1220; --panel:#131c2e; --panel-2:#1a2539; --line:#243049;
+    --text:#e8edf6; --muted:#93a1bd;
+    --green:#38d39f; --amber:#f5b945; --red:#f2615a; --accent:#5ea8ff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+       font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  header{display:flex;align-items:center;gap:20px;flex-wrap:wrap;
+         padding:18px 24px;border-bottom:1px solid var(--line);background:var(--panel)}
+  h1{font-size:19px;margin:0;letter-spacing:-.2px}
+  h1 span{color:var(--green)}
+  .tag{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);
+       border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+  .now{margin-left:auto;display:flex;align-items:baseline;gap:8px}
+  .now b{font-size:26px;font-variant-numeric:tabular-nums}
+  .wrap{padding:20px 24px;display:grid;gap:18px;
+        grid-template-columns:repeat(auto-fit,minmax(380px,1fr))}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .card.wide{grid-column:1/-1}
+  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.07em;
+           color:var(--muted);margin:0 0 12px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;color:var(--muted);font-weight:500;font-size:11px;
+     text-transform:uppercase;letter-spacing:.05em;padding:6px 8px;
+     border-bottom:1px solid var(--line)}
+  td{padding:8px;border-bottom:1px solid var(--panel-2);vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  .pill{font-size:11px;padding:2px 8px;border-radius:999px;white-space:nowrap}
+  .urgent{background:rgba(242,97,90,.16);color:var(--red)}
+  .deadline{background:rgba(245,185,69,.16);color:var(--amber)}
+  .flexible{background:rgba(56,211,159,.16);color:var(--green)}
+  .reason{color:var(--muted);font-size:12px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+  .stat{background:var(--panel-2);border-radius:10px;padding:12px 14px}
+  .stat .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .stat .v{font-size:22px;font-variant-numeric:tabular-nums;margin-top:4px}
+  .stat .s{font-size:11px;color:var(--muted)}
+  .proof .v{color:var(--green)}
+  button{background:var(--accent);color:#04121f;border:0;border-radius:8px;
+         padding:9px 14px;font-weight:600;font-size:13px;cursor:pointer}
+  button:hover{filter:brightness(1.08)}
+  button.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+  .bar{height:8px;background:var(--panel-2);border-radius:999px;overflow:hidden;margin:10px 0}
+  .bar i{display:block;height:100%;background:var(--green);transition:width .3s}
+  .log{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;
+       max-height:190px;overflow:auto;color:var(--muted)}
+  .log div{padding:2px 0;border-bottom:1px solid var(--panel-2)}
+  .log b{color:var(--text);font-weight:600}
+  .note{font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.5}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .g{color:var(--green)}.a{color:var(--amber)}.r{color:var(--red)}
+  .badge-img{vertical-align:middle;margin-left:4px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🌱 Green<span>Shift</span></h1>
+  <span class="tag" id="src">source —</span>
+  <span class="tag" id="sig">signal —</span>
+  <img class="badge-img" id="badge" src="/badge.svg" alt="CO2 per run badge">
+  <div class="now">
+    <span class="tag">grid now</span>
+    <b id="cur">—</b><span style="color:var(--muted)">gCO₂/kWh</span>
+  </div>
+</header>
+
+<div class="wrap">
+  <section class="card wide">
+    <h2>48-hour carbon intensity forecast · cleanest window shaded</h2>
+    <canvas id="chart" height="92"></canvas>
+    <div class="note" id="winnote">—</div>
+  </section>
+
+  <section class="card wide">
+    <h2>Scheduled jobs</h2>
+    <table>
+      <thead><tr><th>Job</th><th>Urgency</th><th>Deadline</th><th>Decision</th>
+      <th>Saving</th><th>Why</th><th></th></tr></thead>
+      <tbody id="jobs"><tr><td colspan="7" class="reason">loading…</td></tr></tbody>
+    </table>
+    <div class="note">Urgent jobs are dispatched immediately and are never
+      considered for shifting. A job is only delayed when the forecast saving
+      clears the configured threshold.</div>
+  </section>
+
+  <section class="card">
+    <h2>Pausable training job</h2>
+    <div class="row">
+      <span class="pill" id="tstatus">idle</span>
+      <span class="reason" id="tepoch">no run yet</span>
+    </div>
+    <div class="bar"><i id="tbar" style="width:0%"></i></div>
+    <div class="row">
+      <button id="spike">⚡ Simulate carbon spike</button>
+      <button class="ghost" id="refresh">Refresh now</button>
+    </div>
+    <div class="note" id="spikenote">Injects a 600 gCO₂/kWh spike into the
+      simulated grid for 45s. A running trainer pauses within one epoch and
+      resumes from its checkpoint.</div>
+  </section>
+
+  <section class="card">
+    <h2>Verified savings vs. “run immediately” baseline</h2>
+    <div class="stats">
+      <div class="stat"><div class="k">Runs</div><div class="v" id="s-runs">0</div></div>
+      <div class="stat"><div class="k">CO₂ saved</div><div class="v" id="s-saved">0 g</div>
+        <div class="s" id="s-range">—</div></div>
+      <div class="stat"><div class="k">% vs baseline</div><div class="v" id="s-pct">0%</div></div>
+      <div class="stat proof"><div class="k">Urgent jobs delayed</div>
+        <div class="v" id="s-delay">0 min</div><div class="s">hard invariant</div></div>
+    </div>
+    <div class="note">Every CO₂ figure is an estimate with a ±30% band: GitHub
+      does not expose runner location or real power draw. Savings are measured
+      against the emissions the same job would have had starting immediately.</div>
+  </section>
+
+  <section class="card wide">
+    <h2>Event log</h2>
+    <div class="log" id="events">—</div>
+  </section>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,197 @@
+{
+ "zone": "DE",
+ "history": [
+  {
+   "zone": "DE",
+   "carbonIntensity": 300,
+   "datetime": "2026-12-04T12:00:00.000Z",
+   "updatedAt": "2026-12-04T12:10:00.000Z",
+   "emissionFactorType": "lifecycle",
+   "isEstimated": false
+  },
+  {
+   "zone": "DE",
+   "carbonIntensity": 307,
+   "datetime": "2026-12-04T13:00:00.000Z",
+   "updatedAt": "2026-12-04T13:10:00.000Z",
+   "emissionFactorType": "lifecycle",
+   "isEstimated": false
+  },
+  {
+   "zone": "DE",
+   "carbonIntensity": 314,
+   "datetime": "2026-12-04T14:00:00.000Z",
+   "updatedAt": "2026-12-04T14:10:00.000Z",
+   "emissionFactorType": "lifecycle",
+   "isEstimated": false
+  },
+  {
+   "zone": "DE",
+   "carbonIntensity": 321,
+   "datetime": "2026-12-04T15:00:00.000Z",
+   "updatedAt": "2026-12-04T15:10:00.000Z",
+   "emissionFactorType": "lifecycle",
+   "isEstimated": false
+  },
+  {
+   "zone": "DE",
+   "carbonIntensity": 328,
+   "datetime": "2026-12-04T16:00:00.000Z",
+   "updatedAt": "2026-12-04T16:10:00.000Z",
+   "emissionFactorType": "lifecycle",
+   "isEstimated": false
+  },
+  {
+   "zone": "DE",
+   "carbonIntensity": 335,
+   "datetime": "2026-12-04T17:00:00.000Z",
+   "updatedAt": "2026-12-04T17:10:00.000Z",
+   "emissionFactorType": "lifecycle",
+   "isEstimated": false
+  },
+  {
+   "zone": "DE",
+   "carbonIntensity": 342,
+   "datetime": "2026-12-04T18:00:00.000Z",
+   "updatedAt": "2026-12-04T18:10:00.000Z",
+   "emissionFactorType": "lifecycle",
+   "isEstimated": false
+  },
+  {
+   "zone": "DE",
+   "carbonIntensity": 349,
+   "datetime": "2026-12-04T19:00:00.000Z",
+   "updatedAt": "2026-12-04T19:10:00.000Z",
+   "emissionFactorType": "lifecycle",
+   "isEstimated": false
+  },
+  {
+   "zone": "DE",
+   "carbonIntensity": 356,
+   "datetime": "2026-12-04T20:00:00.000Z",
+   "updatedAt": "2026-12-04T20:10:00.000Z",
+   "emissionFactorType": "lifecycle",
+   "isEstimated": false
+  },
+  {
+   "zone": "DE",
+   "carbonIntensity": 363,
+   "datetime": "2026-12-04T21:00:00.000Z",
+   "updatedAt": "2026-12-04T21:10:00.000Z",
+   "emissionFactorType": "lifecycle",
+   "isEstimated": false
+  },
+  {
+   "zone": "DE",
+   "carbonIntensity": 370,
+   "datetime": "2026-12-04T22:00:00.000Z",
+   "updatedAt": "2026-12-04T22:10:00.000Z",
+   "emissionFactorType": "lifecycle",
+   "isEstimated": false
+  },
+  {
+   "zone": "DE",
+   "carbonIntensity": 377,
+   "datetime": "2026-12-04T23:00:00.000Z",
+   "updatedAt": "2026-12-04T23:10:00.000Z",
+   "emissionFactorType": "lifecycle",
+   "isEstimated": false
+  },
+  {
+   "zone": "DE",
+   "carbonIntensity": 384,
+   "datetime": "2026-12-05T00:00:00.000Z",
+   "updatedAt": "2026-12-05T00:10:00.000Z",
+   "emissionFactorType": "lifecycle",
+   "isEstimated": false
+  },
+  {
+   "zone": "DE",
+   "carbonIntensity": 391,
+   "datetime": "2026-12-05T01:00:00.000Z",
+   "updatedAt": "2026-12-05T01:10:00.000Z",
+   "emissionFactorType": "lifecycle",
+   "isEstimated": false
+  },
+  {
+   "zone": "DE",
+   "carbonIntensity": 398,
+   "datetime": "2026-12-05T02:00:00.000Z",
+   "updatedAt": "2026-12-05T02:10:00.000Z",
+   "emissionFactorType": "lifecycle",
+   "isEstimated": false
+  },
+  {
+   "zone": "DE",
+   "carbonIntensity": 405,
+   "datetime": "2026-12-05T03:00:00.000Z",
+   "updatedAt": "2026-12-05T03:10:00.000Z",
+   "emissionFactorType": "lifecycle",
+   "isEstimated": false
+  },
+  {
+   "zone": "DE",
+   "carbonIntensity": 412,
+   "datetime": "2026-12-05T04:00:00.000Z",
+   "updatedAt": "2026-12-05T04:10:00.000Z",
+   "emissionFactorType": "lifecycle",
+   "isEstimated": false
+  },
+  {
+   "zone": "DE",
+   "carbonIntensity": 419,
+   "datetime": "2026-12-05T05:00:00.000Z",
+   "updatedAt": "2026-12-05T05:10:00.000Z",
+   "emissionFactorType": "lifecycle",
+   "isEstimated": false
+  },
+  {
+   "zone": "DE",
+   "carbonIntensity": 426,
+   "datetime": "2026-12-05T06:00:00.000Z",
+   "updatedAt": "2026-12-05T06:10:00.000Z",
+   "emissionFactorType": "lifecycle",
+   "isEstimated": false
+  },
+  {
+   "zone": "DE",
+   "carbonIntensity": 433,
+   "datetime": "2026-12-05T07:00:00.000Z",
+   "updatedAt": "2026-12-05T07:10:00.000Z",
+   "emissionFactorType": "lifecycle",
+   "isEstimated": false
+  },
+  {
+   "zone": "DE",
+   "carbonIntensity": 440,
+   "datetime": "2026-12-05T08:00:00.000Z",
+   "updatedAt": "2026-12-05T08:10:00.000Z",
+   "emissionFactorType": "lifecycle",
+   "isEstimated": false
+  },
+  {
+   "zone": "DE",
+   "carbonIntensity": 447,
+   "datetime": "2026-12-05T09:00:00.000Z",
+   "updatedAt": "2026-12-05T09:10:00.000Z",
+   "emissionFactorType": "lifecycle",
+   "isEstimated": false
+  },
+  {
+   "zone": "DE",
+   "carbonIntensity": 454,
+   "datetime": "2026-12-05T10:00:00.000Z",
+   "updatedAt": "2026-12-05T10:10:00.000Z",
+   "emissionFactorType": "lifecycle",
+   "isEstimated": false
+  },
+  {
+   "zone": "DE",
+   "carbonIntensity": 461,
+   "datetime": "2026-12-05T11:00:00.000Z",
+   "updatedAt": "2026-12-05T11:10:00.000Z",
+   "emissionFactorType": "lifecycle",
+   "isEstimated": false
+  }
+ ]
+}

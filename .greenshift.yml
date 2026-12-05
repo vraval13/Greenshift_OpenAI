@@ -1,0 +1,32 @@
+# GreenShift job configuration.
+# Secrets never live here -- tokens are read from the environment only.
+
+source: uk            # uk | watttime | electricitymaps | sim
+region: 13            # UK region id (13 = London); WattTime: CAISO_NORTH; EM: zone e.g. DE
+min_saving_pct: 15    # don't delay a job for less than this
+pue: 1.2              # data-centre overhead multiplier
+
+jobs:
+  # Urgent: blocks a developer. Never delayed, whatever the grid is doing.
+  - name: pr-checks
+    urgency: urgent
+    duration_minutes: 6
+    avg_power_watts: 25
+    target: {type: github, repo: YOUR_USER/greenshift-demo, workflow: pr-checks.yml, ref: main}
+
+  # Flexible: nobody is waiting on it tonight, so shift it to the clean window.
+  - name: nightly-tests
+    urgency: flexible
+    max_delay_hours: 12
+    duration_minutes: 40
+    avg_power_watts: 25
+    target: {type: github, repo: YOUR_USER/greenshift-demo, workflow: nightly-tests.yml, ref: main}
+
+  # Deadline + pausable: the long AI job where shifting actually matters.
+  - name: model-training
+    urgency: deadline
+    deadline: "tomorrow 08:00"
+    duration_minutes: 120
+    avg_power_watts: 300
+    pausable: true
+    target: {type: local, command: "greenshift train --epochs 30"}
